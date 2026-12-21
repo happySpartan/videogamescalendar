@@ -1,0 +1,6 @@
+# Cloudflare Pages response headers (ignored by other hosts).
+# Calendar apps expect feeds as text/calendar.
+/data/calendar.ics
+  Content-Type: text/calendar; charset=utf-8
+/data/calendars/*
+  Content-Type: text/calendar; charset=utf-8

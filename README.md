@@ -95,7 +95,7 @@ Frontend (React/Vite) ──► FastAPI app (app.main) ──► PostgreSQL
                     Celery worker/beat (app.sync)
 ```
 
-Per **ADR-0004**, the public site is a **static build on GitHub Pages**, refreshed
+Per **ADR-0004/0005**, the public site is a **static build on Cloudflare Pages**, refreshed
 from IGDB by a scheduled workflow. See [Deployment](#deployment-static-site-on-github-pages).
 The full stack can still run on a VPS with Docker Compose (ADR-0003).
 
@@ -361,31 +361,37 @@ docker compose down -v && docker compose up -d postgres redis && alembic upgrade
 
 ---
 
-## Deployment (static site on GitHub Pages)
+## Deployment (static site on Cloudflare Pages)
 
-The public site is a **static build on GitHub Pages** (ADR-0004) — no server, database or
-Redis in production. `.github/workflows/pages.yml` runs every 6 hours (and on push to
-`main`, or manually via **Actions → Static site (GitHub Pages) → Run workflow**):
+The public site is a **static build on Cloudflare Pages** (ADR-0004, ADR-0005) — no server,
+database or Redis in production, and the repository can stay private. `.github/workflows/pages.yml`
+runs every 6 hours (and on push to `main`, or manually via **Actions → Static site
+(Cloudflare Pages) → Run workflow**):
 
 1. `python -m app.static_export --out frontend/public/data` pulls releases from IGDB
    (2 months back, 12 months ahead) with the EU release-date rule and writes JSON:
    `releases/YYYY-MM.json`, `games/<igdb_id>.json`, `genres.json`, `platforms.json`,
-   `meta.json` — plus iCalendar feeds for calendar-app subscriptions: `calendar.ics`
-   (all platforms) and `calendars/platform-<id>.ics` for every IGDB platform (empty when it
-   has no releases, so subscribed URLs never 404), covering upcoming releases and the
-   last 30 days. The **Subscribe** button in the header offers them as `webcal://` /
-   Google Calendar links.
+   `search.json`, `meta.json` — plus iCalendar feeds for calendar-app subscriptions:
+   `calendar.ics` (all platforms) and `calendars/platform-<id>.ics` for every IGDB platform
+   (empty when it has no releases, so subscribed URLs never 404), covering upcoming
+   releases and the last 30 days. The **Subscribe** button in the header offers them as
+   `webcal://` / Google Calendar links.
 2. The frontend is built with `VITE_DATA_MODE=static`, so it reads those files instead of
-   the API (`VITE_BASE_PATH` sets the sub-path when served from `<user>.github.io/<repo>/`).
-3. `frontend/dist` is deployed to Pages; `404.html` is a copy of `index.html` so deep links
-   like `/game/123` work.
+   the API (`VITE_BASE_PATH` sets a sub-path if the site is ever served from one).
+3. `frontend/dist` is deployed with `wrangler pages deploy`; `404.html` is a copy of
+   `index.html` so deep links like `/game/123` work, and `_headers` serves the feeds as
+   `text/calendar`. The first run creates the Pages project.
 
 One-time setup:
 
-- **Settings → Secrets and variables → Actions**: `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET`.
-- **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-- Custom domain: **Settings → Pages → Custom domain**, then a DNS `CNAME` record
-  (`www` → `<user>.github.io`) or `A` records for an apex domain; tick **Enforce HTTPS**.
+- **Cloudflare**: create an API token (**My Profile → API Tokens → Create Token → Custom
+  token**, permission **Account → Cloudflare Pages → Edit**) and note your **Account ID**
+  (**Workers & Pages** overview, right-hand side).
+- **GitHub → Settings → Secrets and variables → Actions → Secrets**: `IGDB_CLIENT_ID`,
+  `IGDB_CLIENT_SECRET`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- Optional **Variables**: `CF_PAGES_PROJECT` (project name, default `videogamescalendar`) and
+  `SITE_URL` (once a custom domain is attached in the Cloudflare project's **Custom
+  domains** tab, e.g. `https://calendar.example.com`).
 
 Try static mode locally:
 
