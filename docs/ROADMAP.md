@@ -25,8 +25,9 @@ runtime smoke test) green; add tests only where a feature needs them.
 - Single consolidated backend — [ADR-0001](adr/0001-consolidate-to-single-service.md)
 - One canonical EU release date per game — [ADR-0002](adr/0002-eu-release-date-rule.md)
 - Single VPS with Docker Compose — [ADR-0003](adr/0003-vps-docker-compose-deploy.md),
-  superseded for the public site by a static GitHub Pages build —
-  [ADR-0004](adr/0004-static-site-on-github-pages.md)
+  superseded for the public site by a static build —
+  [ADR-0004](adr/0004-static-site-on-github-pages.md), hosted on Cloudflare Pages so the
+  repository can be private — [ADR-0005](adr/0005-cloudflare-pages-for-private-repo.md)
 - Domain: already owned.
 
 ## Phase 1 — Ship v1 (live on GitHub Pages with domain + HTTPS) (#1)
@@ -37,7 +38,8 @@ IGDB data, refreshed every 6 hours by `.github/workflows/pages.yml`.
 
 1. **Static export + static frontend mode + Pages workflow** — done in the repo.
 2. **Enable Pages** — Settings → Pages → Source: GitHub Actions; merge to `main` to deploy.
-3. **Custom domain** (#6) — Settings → Pages → Custom domain + DNS record, enforce HTTPS.
+3. **Custom domain** (#6) — on Cloudflare Pages (ADR-0005): the project's **Custom domains**
+   tab, then set the `SITE_URL` repository variable so feed links use it.
 4. **Browser pass on the live site** (#8) — done against the deployed Pages build (real
    IGDB data): month/week views, >500-release months, search, filters, game pages, feeds.
    It found the dead "+N more" badge and big releases buried behind indie titles; both
